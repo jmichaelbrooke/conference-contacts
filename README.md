@@ -3,6 +3,8 @@
 A small private address book for people you meet at conferences. It installs on a phone or
 computer from the browser, works offline, and syncs between devices.
 
+Business cards are read from a photo on the device itself, using Tesseract. Photos are never uploaded.
+
 This repository holds only the app's code. Contacts live in a Firebase project and are
 readable only by the account they belong to (see `firestore.rules`).
 
@@ -10,6 +12,7 @@ readable only by the account they belong to (see `firestore.rules`).
 
 - `npm install`
 - `npm run build` type-checks and builds to `dist`
+- `npm test` checks how card text is sorted into fields (Node 22.18 or later)
 - `npm run test:e2e` runs the app against local Firebase emulators. It needs Java 21 and Chrome;
   set `CHROME` to the Chrome executable's path.
 

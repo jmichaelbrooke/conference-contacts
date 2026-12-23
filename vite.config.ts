@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Conference Contacts',
@@ -25,7 +25,19 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'] },
+      workbox: {
+        clientsClaim: true,
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // The card reader is large, so only the files this device uses are kept.
+        globIgnores: ['ocr/tesseract-core-*'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.includes('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'card-reader', matchOptions: { ignoreVary: true } },
+          },
+        ],
+      },
     }),
   ],
 })

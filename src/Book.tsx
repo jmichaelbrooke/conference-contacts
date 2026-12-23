@@ -14,6 +14,7 @@ import {
   type ContactFields,
 } from './contacts'
 import { formatDue, today } from './dates'
+import { prepareReader } from './read-card'
 import { ContactForm } from './ContactForm'
 import { ContactView } from './ContactView'
 
@@ -71,6 +72,11 @@ export function Book({ auth, db, user }: { auth: Auth; db: Firestore; user: User
     () => watchContacts(db, user.uid, (list, pending) => { setContacts(list); setUnsynced(pending) }, fail),
     [db, user.uid],
   )
+
+  useEffect(() => {
+    const timer = setTimeout(() => prepareReader().catch(console.error), 3000)
+    return () => clearTimeout(timer)
+  }, [])
 
   const all = useMemo(() => contacts ?? [], [contacts])
   // Conferences, most recently used first.

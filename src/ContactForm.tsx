@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { ContactFields, PersonalDetail } from './contacts'
+import { CardPhoto } from './CardPhoto'
+import type { CardFields } from './parse-card'
 import { FollowUp } from './FollowUp'
 import { PersonalDetails } from './PersonalDetails'
 
@@ -19,6 +21,15 @@ export function ContactForm({ heading, initial, events, onSave, onCancel }: Prop
   const pending = useRef<PersonalDetail | null>(null)
   const set = <K extends keyof ContactFields>(key: K, value: ContactFields[K]) =>
     setFields((f) => ({ ...f, [key]: value }))
+
+  // Reading takes a few seconds, so compare with what's been typed by the time it ends.
+  const latest = useRef(fields)
+  latest.current = fields
+  function fillFrom(card: CardFields) {
+    const filled = (Object.keys(card) as (keyof CardFields)[]).filter((k) => card[k] && !latest.current[k].trim())
+    setFields((f) => ({ ...f, ...Object.fromEntries(filled.map((k) => [k, card[k]])) }))
+    return filled
+  }
 
   function save(e: FormEvent) {
     e.preventDefault()
@@ -44,6 +55,7 @@ export function ContactForm({ heading, initial, events, onSave, onCancel }: Prop
         <button className="primary">Save</button>
       </div>
       <div className="fields">
+        <CardPhoto onRead={fillFrom} />
         <label className="wide">Name
           <input required pattern=".*\S.*" title="Enter a name" autoComplete="off" autoCapitalize="words" value={fields.name} onChange={(e) => set('name', e.target.value)} />
         </label>

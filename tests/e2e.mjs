@@ -93,6 +93,12 @@ try {
   await phone.evaluate(() => navigator.serviceWorker.ready)
   await phone.reload()
   await phone.getByRole('link', { name: /Priya/ }).waitFor()
+  // Wait for the background download of the card reader.
+  const stored = () => phone.evaluate(async () => (await (await caches.open('card-reader')).keys()).length)
+  for (let tries = 0; (await stored()) < 2; tries++) {
+    assert.ok(tries < 60, 'card reader was not stored')
+    await phone.waitForTimeout(500)
+  }
   await phoneContext.setOffline(true)
   await phone.reload()
   await phone.getByRole('link', { name: /Priya/ }).waitFor()
@@ -100,6 +106,17 @@ try {
   await phone.getByRole('button', { name: 'Add contact' }).click()
   await phone.getByRole('heading', { name: 'New contact' }).waitFor()
   assert.equal(await phone.locator('.form').getByLabel('Met at').inputValue(), 'Winter Summit')
+  // The card reader works offline too, and leaves typed fields alone.
+  await phone.getByLabel('Job title').fill('Typed first')
+  await phone.getByLabel('Business card photo').setInputFiles('tests/card.jpg')
+  await phone.getByText('Check against the card').waitFor({ timeout: 40000 })
+  const read = (label) => phone.locator('.form').getByLabel(label, { exact: true }).inputValue()
+  assert.equal(await read('Name'), "Ann O'Neil")
+  assert.equal(await read('Email'), 'ann.oneil@bluebird.io')
+  assert.equal(await read('Phone'), '555-010-7788')
+  assert.equal(await read('Job title'), 'Typed first')
+  await shot(phone, 'phone-card')
+  step('reads a card photo offline')
   await phone.getByLabel('Name', { exact: true }).fill('Tomás Okafor')
   await phone.getByLabel('Company').fill('Fieldstone')
   await phone.getByRole('button', { name: 'Save' }).click()
