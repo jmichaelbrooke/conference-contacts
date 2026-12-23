@@ -133,3 +133,4 @@ legend { font-size: 1.0625rem; font-weight: 600; padding: 0; margin-bottom: 8px;
   .fields { grid-template-columns: 1fr 1fr; }
   .wide { grid-column: 1 / -1; }
 }
+code { user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; font-weight: 600; }

@@ -1,5 +1,6 @@
 // Runs the built app against the Firebase emulators. Use: npm run test:e2e
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
@@ -133,6 +134,22 @@ try {
   assert.equal(await status(), 403)
   step('other accounts and signed-out visitors cannot read contacts')
 
+  // Rules pinned to a different account: say so, rather than blaming the connection.
+  const rulesUrl = 'http://127.0.0.1:8085/emulator/v1/projects/demo-contacts:securityRules'
+  const putRules = (content) => fetch(rulesUrl, { method: 'PUT', body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content }] } }) })
+  const rules = await readFile('firestore.rules', 'utf8')
+  await putRules(rules.replace('== uid;', '== uid && uid == "SOMEONE-ELSE";'))
+  const { page: refused, context: refusedContext } = await device({ viewport: { width: 390, height: 844 } })
+  await signIn(refused)
+  await refused.getByText(owner.localId).waitFor()
+  await shot(refused, 'phone-refused')
+  await putRules(rules)
+  await refused.getByRole('button', { name: 'Try again' }).click()
+  await refused.getByRole('link', { name: /Tomás/ }).waitFor()
+  await refusedContext.close()
+  step('refused account is told which UID the rules need')
+
+  await mac.reload()
   await mac.getByRole('link', { name: /Tomás/ }).click()
   await mac.getByRole('button', { name: 'Delete contact' }).click()
   await mac.getByRole('button', { name: 'Delete contact' }).click()

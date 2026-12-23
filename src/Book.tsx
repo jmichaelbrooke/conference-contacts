@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FirebaseError } from 'firebase/app'
 import { signOut, type Auth, type User } from 'firebase/auth'
 import { clearIndexedDbPersistence, terminate, type Firestore } from 'firebase/firestore'
 import {
@@ -46,6 +47,7 @@ export function Book({ auth, db, user }: { auth: Auth; db: Firestore; user: User
   const [contacts, setContacts] = useState<Contact[] | null>(null)
   const [unsynced, setUnsynced] = useState(false)
   const [error, setError] = useState('')
+  const [refused, setRefused] = useState(false)
   const [route, setRoute] = useState(readRoute)
   const [query, setQuery] = useState('')
   const [event, setEvent] = useState('')
@@ -61,6 +63,7 @@ export function Book({ auth, db, user }: { auth: Auth; db: Firestore; user: User
 
   const fail = (e: Error) => {
     console.error(e)
+    if (e instanceof FirebaseError && e.code === 'permission-denied') return setRefused(true)
     setError('Some changes couldn’t be saved or loaded. Check your connection, then reopen the app.')
   }
 
@@ -184,6 +187,13 @@ export function Book({ auth, db, user }: { auth: Auth; db: Firestore; user: User
         {error && (
           <p className="alert" role="alert">{error} <button className="text" onClick={() => setError('')}>Dismiss</button></p>
         )}
+        {refused && (
+          <div className="alert" role="alert">
+            <p>You’re signed in, but the database rules don’t allow this account. In Firebase, the User UID in the Firestore rules must be exactly:</p>
+            <p><code>{user.uid}</code></p>
+            <button className="secondary" onClick={() => location.reload()}>Try again</button>
+          </div>
+        )}
         {status && <p className="status" role="status">{status}</p>}
         {events.length > 0 && (
           <label className="filter">
@@ -194,7 +204,7 @@ export function Book({ auth, db, user }: { auth: Auth; db: Firestore; user: User
             </select>
           </label>
         )}
-        {contacts === null ? (
+        {refused ? null : contacts === null ? (
           <p className="empty">Loading contacts…</p>
         ) : shown.length ? (
           <ul>
